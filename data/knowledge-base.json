@@ -1,0 +1,182 @@
+[
+  {
+    "id": "doc-001",
+    "title": "VPN Access Policy",
+    "content": "All employees must use the corporate VPN when accessing internal systems remotely. The VPN client can be downloaded from the IT portal at https://it.acmecorp.internal/vpn. Two-factor authentication is required for VPN connections. VPN sessions automatically disconnect after 12 hours of inactivity. If you experience connection issues, contact the IT helpdesk at extension 4500.",
+    "category": "IT Security"
+  },
+  {
+    "id": "doc-002",
+    "title": "Password Policy",
+    "content": "Passwords must be at least 14 characters long and include uppercase, lowercase, numbers, and special characters. Passwords expire every 90 days. You cannot reuse any of your last 12 passwords. Account lockout occurs after 5 failed login attempts. To reset your password, use the self-service portal at https://it.acmecorp.internal/password-reset or contact the IT helpdesk.",
+    "category": "IT Security"
+  },
+  {
+    "id": "doc-003",
+    "title": "Software Installation Policy",
+    "content": "Only approved software from the company software catalog may be installed on corporate devices. The catalog is available at https://it.acmecorp.internal/software. Requests for new software must be submitted through the IT ticketing system with business justification and manager approval. Open-source software requires additional review by the security team before approval.",
+    "category": "IT Policy"
+  },
+  {
+    "id": "doc-004",
+    "title": "Data Classification Guidelines",
+    "content": "All company data must be classified into one of four categories: Public, Internal, Confidential, or Restricted. Public data can be freely shared externally. Internal data is for employee use only. Confidential data requires encryption in transit and at rest. Restricted data requires additional access controls and audit logging. Classification labels must be applied to all documents and datasets.",
+    "category": "Data Governance"
+  },
+  {
+    "id": "doc-005",
+    "title": "Cloud Services Usage Policy",
+    "content": "Only approved cloud services may be used for storing or processing company data. Approved providers include Microsoft Azure, which is our primary cloud platform. All cloud resources must be provisioned through the Cloud Center of Excellence (CCoE) team. Shadow IT is strictly prohibited. Data residency requirements mandate that all EU customer data remains within EU regions.",
+    "category": "IT Policy"
+  },
+  {
+    "id": "doc-006",
+    "title": "Incident Response Procedure",
+    "content": "Security incidents must be reported immediately to the Security Operations Center (SOC) at security@acmecorp.com or extension 4911. Incident severity levels range from P1 (critical) to P4 (low). P1 incidents require immediate escalation to the CISO and CTO. All incidents must be documented in the incident management system within 4 hours of detection. Post-incident reviews are mandatory for P1 and P2 incidents.",
+    "category": "IT Security"
+  },
+  {
+    "id": "doc-007",
+    "title": "Remote Work Equipment Policy",
+    "content": "Remote employees receive a standard equipment package including a laptop, monitor, keyboard, mouse, and headset. Equipment orders are placed through the HR portal. The company provides a monthly stipend of 50 EUR for home internet costs. All equipment remains company property and must be returned upon termination. Equipment issues should be reported to IT support for replacement or repair.",
+    "category": "HR Policy"
+  },
+  {
+    "id": "doc-008",
+    "title": "API Gateway Configuration",
+    "content": "All external-facing APIs must be routed through the Azure API Management gateway. API keys are issued per application and must be rotated every 6 months. Rate limiting is set to 1000 requests per minute per API key by default. Custom rate limits require approval from the platform team. API versioning follows the URL path convention: /api/v1/, /api/v2/, etc.",
+    "category": "Development"
+  },
+  {
+    "id": "doc-009",
+    "title": "Database Access and Management",
+    "content": "Production database access is restricted to the DBA team and on-call engineers. Read-only access to production replicas can be granted through the access management portal with manager approval. All database changes must go through the migration pipeline. Direct SQL modifications to production databases are prohibited. Database backups run every 6 hours with 30-day retention.",
+    "category": "Development"
+  },
+  {
+    "id": "doc-010",
+    "title": "CI/CD Pipeline Standards",
+    "content": "All projects must use Azure DevOps for CI/CD pipelines. Pipelines must include automated unit tests with minimum 80% code coverage, static code analysis using SonarQube, and security scanning using Snyk. Deployment to production requires approval from at least two reviewers. Hotfix deployments follow an expedited process but still require one reviewer approval.",
+    "category": "Development"
+  },
+  {
+    "id": "doc-011",
+    "title": "Product: DataInsight Platform Overview",
+    "content": "DataInsight is our flagship analytics platform that enables business users to create dashboards, run ad-hoc queries, and schedule automated reports. The platform supports connections to Azure SQL, Cosmos DB, and Azure Data Lake. Key features include natural language query using AI, automated anomaly detection, and collaborative workspaces. The platform is available at https://datainsight.acmecorp.com.",
+    "category": "Product"
+  },
+  {
+    "id": "doc-012",
+    "title": "Product: DataInsight AI Features",
+    "content": "DataInsight's AI capabilities are powered by Azure OpenAI GPT-4o. The natural language query feature allows users to ask questions in plain English, which are then converted to SQL queries. The anomaly detection system uses time-series analysis to identify unusual patterns in data. AI-generated summaries provide executive overviews of dashboard data. All AI features can be disabled per workspace for compliance reasons.",
+    "category": "Product"
+  },
+  {
+    "id": "doc-013",
+    "title": "Product: SmartDoc Document Processing",
+    "content": "SmartDoc is our intelligent document processing service that extracts structured data from unstructured documents. It supports PDF, Word, Excel, and image formats. The service uses Azure Document Intelligence for OCR and layout analysis, combined with GPT-4o for entity extraction and classification. Processing throughput is approximately 50 documents per minute. API documentation is available at https://docs.acmecorp.com/smartdoc.",
+    "category": "Product"
+  },
+  {
+    "id": "doc-014",
+    "title": "Product: SmartDoc Integration Guide",
+    "content": "SmartDoc can be integrated via REST API or the .NET SDK (NuGet: AcmeCorp.SmartDoc.Client). Authentication uses OAuth 2.0 client credentials flow. The SDK supports both synchronous and asynchronous processing modes. Webhook notifications are available for async processing completion. Rate limits are 100 requests per minute for the standard tier and 1000 for the enterprise tier.",
+    "category": "Product"
+  },
+  {
+    "id": "doc-015",
+    "title": "AI Usage Policy",
+    "content": "Use of AI tools in the workplace must comply with company guidelines. Approved AI tools include Azure OpenAI Service, GitHub Copilot (enterprise license), and the internal DataInsight AI features. Employees must not input confidential or restricted data into non-approved AI services. All AI-generated code must be reviewed by a human before deployment. AI-generated content for external communication requires manager approval.",
+    "category": "IT Policy"
+  },
+  {
+    "id": "doc-016",
+    "title": "AI Model Deployment Standards",
+    "content": "AI models deployed in production must go through the ML model review process. Requirements include: model card documentation, bias testing results, performance benchmarks on representative test sets, and a rollback plan. Models must be deployed using Azure ML managed endpoints or Azure OpenAI Service. Custom model hosting requires approval from the AI Center of Excellence. Model monitoring must include drift detection and performance tracking.",
+    "category": "Development"
+  },
+  {
+    "id": "doc-017",
+    "title": "Leave and Time Off Policy",
+    "content": "Employees are entitled to 25 days of annual leave plus public holidays. Leave requests must be submitted through the HR portal at least 5 business days in advance. Sick leave requires a medical certificate for absences longer than 3 consecutive days. Parental leave follows local regulations with an additional 2 weeks of company-provided leave. Unused annual leave can be carried over up to 5 days to the next year.",
+    "category": "HR Policy"
+  },
+  {
+    "id": "doc-018",
+    "title": "Expense Reimbursement Policy",
+    "content": "Business expenses must be submitted through the expense management system within 30 days. Receipts are required for all expenses over 25 EUR. Travel expenses follow the company travel policy with pre-approval required for international travel. Meals during business travel are reimbursed up to 40 EUR per day. The finance team processes reimbursements within 10 business days of submission.",
+    "category": "HR Policy"
+  },
+  {
+    "id": "doc-019",
+    "title": "Monitoring and Observability Standards",
+    "content": "All production services must implement structured logging using the company logging framework. Logs must be shipped to the central Azure Monitor workspace. Application performance monitoring (APM) is mandatory using Azure Application Insights. Custom metrics must follow the naming convention: acmecorp.<service>.<metric>. Alerting rules must be configured for all P1-eligible failure scenarios. Dashboards must be created in Grafana for each service.",
+    "category": "Development"
+  },
+  {
+    "id": "doc-020",
+    "title": "Microservices Architecture Guidelines",
+    "content": "New services should follow the microservices architecture pattern. Each service must own its data store and expose a well-defined API. Inter-service communication should use asynchronous messaging (Azure Service Bus) for eventual consistency patterns and synchronous REST/gRPC for real-time requirements. Service mesh is provided by Azure Container Apps. Circuit breaker patterns are mandatory for all external service calls.",
+    "category": "Development"
+  },
+  {
+    "id": "doc-021",
+    "title": "Code Review Standards",
+    "content": "All code changes require peer review before merging. Pull requests must include a description of changes, test evidence, and documentation updates if applicable. Reviews should be completed within 2 business days. Reviewers must check for security vulnerabilities, performance implications, and adherence to coding standards. At least one approving review is required, two for changes to core infrastructure.",
+    "category": "Development"
+  },
+  {
+    "id": "doc-022",
+    "title": "Customer Data Handling Procedures",
+    "content": "Customer data must be handled in accordance with GDPR and local data protection regulations. Personal data must be encrypted at rest using AES-256 and in transit using TLS 1.2 or higher. Data retention periods are defined per data category in the data retention schedule. Customer data deletion requests must be fulfilled within 30 days. Access to customer data requires explicit authorization through the data access management system.",
+    "category": "Data Governance"
+  },
+  {
+    "id": "doc-023",
+    "title": "Onboarding Process for New Developers",
+    "content": "New developers receive access to all standard development tools on their first day. The onboarding checklist includes: setting up the development environment, completing security awareness training, reviewing the architecture documentation, and being assigned a mentor. Access to production systems is granted after completing the first 30 days and passing the production readiness assessment. The buddy program pairs new hires with experienced team members for 3 months.",
+    "category": "HR Policy"
+  },
+  {
+    "id": "doc-024",
+    "title": "Backup and Disaster Recovery",
+    "content": "All production systems must have documented backup and disaster recovery procedures. Recovery Point Objective (RPO) for critical systems is 1 hour. Recovery Time Objective (RTO) for critical systems is 4 hours. Backups are stored in geo-redundant Azure Blob Storage in paired regions. Disaster recovery drills are conducted quarterly. The DR runbook for each service must be reviewed and updated every 6 months.",
+    "category": "IT Security"
+  },
+  {
+    "id": "doc-025",
+    "title": "Product: ChatAssist Customer Support Bot",
+    "content": "ChatAssist is our AI-powered customer support chatbot deployed on our public website and customer portal. It uses Azure OpenAI GPT-4o-mini for cost-effective responses and escalates complex queries to human agents. The bot handles approximately 70% of tier-1 support queries automatically. It supports English, German, and Czech languages. The knowledge base is updated weekly from the support documentation. Analytics and conversation logs are available in the ChatAssist dashboard.",
+    "category": "Product"
+  },
+  {
+    "id": "doc-026",
+    "title": "Product: ChatAssist Configuration",
+    "content": "ChatAssist can be configured per deployment through the admin dashboard. Configuration options include: system prompt customization, temperature setting (default 0.3 for consistent responses), maximum conversation length (default 20 turns), escalation triggers, and blocked topic filters. The knowledge base supports PDF, HTML, and Markdown sources. Re-indexing runs automatically on a nightly schedule or can be triggered manually.",
+    "category": "Product"
+  },
+  {
+    "id": "doc-027",
+    "title": "Azure Resource Naming Conventions",
+    "content": "All Azure resources must follow the naming convention: {environment}-{region}-{service}-{resource-type}. Environments: dev, stg, prd. Regions: weu (West Europe), neu (North Europe). Resource groups follow: rg-{environment}-{service}. Tags are mandatory: Environment, Owner, CostCenter, and Project. Resources without proper tagging will be flagged by Azure Policy and may be decommissioned after 30 days.",
+    "category": "Development"
+  },
+  {
+    "id": "doc-028",
+    "title": "Performance Testing Requirements",
+    "content": "All customer-facing services must undergo performance testing before production deployment. Load tests must simulate at least 2x expected peak traffic. Response time SLAs: P95 latency under 200ms for API endpoints, under 2 seconds for page loads. Performance tests run in the staging environment using Azure Load Testing. Results must be documented and approved by the tech lead. Regression tests are automated and run weekly.",
+    "category": "Development"
+  },
+  {
+    "id": "doc-029",
+    "title": "Third-Party Library Policy",
+    "content": "Third-party libraries and packages must be approved before use in production code. The approval process evaluates: license compatibility (MIT, Apache 2.0, BSD are pre-approved), security vulnerability history, maintenance activity, and community support. NuGet and npm packages are scanned automatically by Snyk. Libraries with known critical vulnerabilities must be updated within 7 days. A complete software bill of materials (SBOM) is generated for each release.",
+    "category": "Development"
+  },
+  {
+    "id": "doc-030",
+    "title": "Meeting Room and Facilities",
+    "content": "Meeting rooms can be booked through the Outlook calendar or the facilities app. Rooms are available in sizes: huddle (2-4 people), standard (6-10 people), and conference (up to 30 people). All rooms are equipped with video conferencing (Microsoft Teams Rooms). Catering for meetings can be ordered through the facilities portal with 48 hours notice. The office gym is open 6:00-22:00 and requires badge access. Parking spaces can be reserved through the facilities app.",
+    "category": "Facilities"
+  }
+]

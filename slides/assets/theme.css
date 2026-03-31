@@ -1,0 +1,109 @@
+/* Custom theme for Langfuse Training */
+
+:root {
+  --primary: #7c3aed;
+  --primary-light: #a78bfa;
+  --bg-code: #1e1e2e;
+  --text-muted: #6b7280;
+}
+
+.reveal h1, .reveal h2, .reveal h3 {
+  color: var(--primary);
+  text-transform: none;
+}
+
+.reveal h1 {
+  font-size: 2.2em;
+}
+
+.reveal h2 {
+  font-size: 1.6em;
+}
+
+.reveal .slides section {
+  text-align: left;
+}
+
+/* Dual-column layout for .NET / Python side-by-side */
+.columns {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1.5rem;
+  align-items: start;
+}
+
+.columns .column {
+  overflow: hidden;
+}
+
+.columns .column h4 {
+  margin-top: 0;
+  font-size: 0.9em;
+  color: var(--text-muted);
+  border-bottom: 2px solid var(--primary-light);
+  padding-bottom: 0.3em;
+}
+
+/* Code blocks */
+.reveal pre {
+  width: 100%;
+  font-size: 0.55em;
+  box-shadow: none;
+}
+
+.reveal pre code {
+  max-height: 500px;
+  border-radius: 8px;
+  padding: 1em;
+}
+
+/* Key concept highlight */
+.reveal .highlight-box {
+  background: #f3f0ff;
+  border-left: 4px solid var(--primary);
+  padding: 0.8em 1.2em;
+  border-radius: 0 8px 8px 0;
+  margin: 1em 0;
+}
+
+/* File path reference */
+.reveal .file-ref {
+  font-family: monospace;
+  font-size: 0.7em;
+  color: var(--text-muted);
+  margin-top: 0.5em;
+}
+
+/* Agenda / table styling */
+.reveal table {
+  font-size: 0.75em;
+  border-collapse: collapse;
+  width: 100%;
+}
+
+.reveal table th {
+  background: var(--primary);
+  color: white;
+  padding: 0.5em 1em;
+}
+
+.reveal table td {
+  padding: 0.4em 1em;
+  border-bottom: 1px solid #e5e7eb;
+}
+
+/* Smaller text utility */
+.reveal .small {
+  font-size: 0.7em;
+  color: var(--text-muted);
+}
+
+/* Architecture diagram placeholder */
+.reveal .diagram {
+  background: #f9fafb;
+  border: 2px dashed #d1d5db;
+  border-radius: 8px;
+  padding: 2em;
+  text-align: center;
+  color: var(--text-muted);
+}

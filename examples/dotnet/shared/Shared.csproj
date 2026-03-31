@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <RootNamespace>LangfuseTraining.Shared</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Azure.AI.OpenAI" Version="2.1.0" />
+    <PackageReference Include="Langfuse.OpenTelemetry" Version="1.4.1" />
+    <PackageReference Include="System.ClientModel" Version="1.2.1" />
+  </ItemGroup>
+
+</Project>

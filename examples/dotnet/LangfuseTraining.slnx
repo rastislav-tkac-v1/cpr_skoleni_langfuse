@@ -1,0 +1,10 @@
+<Solution>
+  <Folder Name="/shared/">
+    <Project Path="shared/Shared.csproj" />
+  </Folder>
+  <Project Path="01-BasicTracing/01-BasicTracing.csproj" />
+  <Project Path="02-SpansAndGenerations/02-SpansAndGenerations.csproj" />
+  <Project Path="03-PromptManagement/03-PromptManagement.csproj" />
+  <Project Path="04-FallbackStrategy/04-FallbackStrategy.csproj" />
+  <Project Path="05-RagApp/05-RagApp.csproj" />
+</Solution>

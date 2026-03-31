@@ -1,0 +1,12 @@
+{
+  "name": "langfuse-training-slides",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "start": "reveal-md . --port 8000",
+    "build": "reveal-md . --static _site"
+  },
+  "devDependencies": {
+    "reveal-md": "^6.1.3"
+  }
+}
