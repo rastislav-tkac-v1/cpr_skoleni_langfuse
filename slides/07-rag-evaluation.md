@@ -193,17 +193,17 @@ Note: These four metrics cover the full RAG pipeline. Faithfulness and answer re
 
 ```
                   Retrieval Quality
-                 ┌─────────────────┐
+                 ┌──────────────────┐
                  │ Context Precision│ (Are retrieved docs useful?)
                  │ Context Recall   │ (Are all needed docs found?)
-                 └────────┬────────┘
+                 └────────┬─────────┘
                           │
                           ▼
                 Generation Quality
-                 ┌─────────────────┐
+                 ┌──────────────────┐
                  │ Faithfulness     │ (Is answer grounded?)
                  │ Answer Relevance │ (Does it answer the Q?)
-                 └─────────────────┘
+                 └──────────────────┘
 ```
 
 Note: If context recall is low, your retriever is missing relevant documents. If context precision is low, you are stuffing irrelevant documents. If faithfulness is low, the LLM is hallucinating despite having the right context. Each metric points to a different fix.

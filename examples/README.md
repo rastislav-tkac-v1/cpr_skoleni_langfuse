@@ -23,6 +23,7 @@ pip install -r requirements.txt
 | 06 | `06_evaluation_datasets.py` | Datasets and experiments | Dataset "qa-eval" with experiment results |
 | 07 | `python -m 07_rag_app` | Complete RAG application | Rich traces: retrieve → augment → generate hierarchy |
 | 08 | `08_rag_evaluation.py` | RAG pipeline evaluation | Dataset "rag-eval" with faithfulness/relevance scores |
+| 08b | `08b_rag_evaluation_ragas.py` | RAG evaluation with RAGAS | Dataset "rag-eval-ragas" with RAGAS metrics (faithfulness, relevancy, precision) |
 | 09 | `09_langgraph_agent.py` | LangGraph agent with tools | Agent trace tree: reasoning → tool calls → answer |
 
 ## .NET Examples
