@@ -6,41 +6,62 @@ Note: Picking the right model and configuring its parameters correctly is one of
 
 ---
 
-## Azure OpenAI Model Families
-
-| Model | Strengths | Context | Relative Cost |
-|---|---|---|---|
-| **GPT-4o** | Best all-around quality | 128K | $$$ |
-| **GPT-4o-mini** | Fast, cheap, good enough | 128K | $ |
-| **o1** | Complex reasoning | 200K | $$$$ |
-| **o3** | Advanced reasoning | 200K | $$$$ |
-| **o3-mini** | Reasoning, lower cost | 200K | $$ |
-| **o4-mini** | Latest reasoning, efficient | 200K | $$ |
-
-Note: This landscape changes fast. The key insight is that there is no single best model. GPT-4o-mini handles 80% of use cases at a fraction of the cost. Reserve the expensive models for tasks that genuinely need them.
+## Azure OpenAI Model Families (2026)
 
 --
 
-## Decision Matrix
+### GPT Series (Chat & Completion)
+
+| Model | Strengths | Context | Cost |
+|---|---|---|---|
+| **GPT-5.4** | Latest flagship, best quality | 1M | $$$$ |
+| **GPT-5.4-pro** | Extended thinking, hardest tasks | 1M | $$$$$ |
+| **GPT-5.4-mini** | Fast, great quality/cost ratio | 400K | $$ |
+| **GPT-5.4-nano** | Cheapest, simple tasks | 400K | $ |
+| **GPT-4.1** | Previous gen, proven stable | 1M | $$$ |
+| **GPT-4.1-mini** | Previous gen, budget option | 1M | $ |
+| **GPT-4.1-nano** | Previous gen, cheapest | 128K | $ |
+
+Check your actual Azure OpenAI deployment for exact context limits — they may differ from the base model specs.
+
+Note: The GPT-5.x family and GPT-4.1 both support 1M context (except 4.1-nano at 128K). However, your Azure deployment may have lower limits depending on the region and quota. Always verify in the Azure portal. For most production workloads, GPT-5.4-mini offers the best quality-to-cost ratio.
+
+--
+
+### Specialized Variants
+
+| Variant | Purpose | Available for |
+|---|---|---|
+| **-chat** | Optimized for conversation | GPT-5.x |
+| **-codex** | Optimized for code generation | GPT-5.x |
+| **-codex-max** | Extended code generation | GPT-5.1 |
+| **-pro** | Extended thinking for hard tasks | GPT-5.4 |
+
+Note: Choose the variant that matches your use case. For RAG and Q&A, the base or chat variant is best. For code generation tasks, codex variants perform significantly better.
+
+--
+
+### Decision Matrix
 
 ```
                     Quality
                       ▲
                       │
-              o1/o3   │   GPT-4o
-           (reasoning)│  (general)
+            5.4-pro   │   5.4
+          (hardest    │  (flagship)
+           tasks)     │
                       │
           ────────────┼──────────── ▶ Cost
                       │
-           o3-mini    │  GPT-4o-mini
-           o4-mini    │  (everyday)
-          (reasoning  │
-           on budget) │
+           5.4-nano   │  5.4-mini
+           4.1-nano   │  4.1-mini
+          (simplest   │  (everyday)
+           tasks)     │
                       │
                     Speed
 ```
 
-Note: Map your use case onto this matrix. Most production workloads should start with GPT-4o-mini and upgrade only when quality is insufficient. Reasoning models are for multi-step logic, math, and code generation where chain-of-thought helps.
+Note: Map your use case onto this matrix. Most production workloads should start with GPT-5.4-mini and upgrade only when quality is insufficient. Use nano for simple classification/extraction. Use pro only for genuinely hard reasoning tasks.
 
 ---
 
@@ -61,7 +82,7 @@ Controls randomness of output.
 
 ```python
 response = openai.chat.completions.create(
-    model="gpt-4o",
+    model="gpt-5.4-mini",
     temperature=0.0,  # for classification
     messages=[...]
 )
@@ -94,7 +115,7 @@ Limits output length. Critical for cost control.
 ```python
 # Standard models
 response = openai.chat.completions.create(
-    model="gpt-4o",
+    model="gpt-5.4-mini",
     max_completion_tokens=500,  # cap output length
     messages=[...]
 )
@@ -130,31 +151,31 @@ Note: These parameters help with repetitive outputs in long-form generation. For
 
 | Task | Temperature | max_completion_tokens | Model |
 |---|---|---|---|
-| Classification | 0.0 | 10 | GPT-4o-mini |
-| Data extraction | 0.0 | 500 | GPT-4o-mini |
-| Q&A (factual) | 0.0-0.3 | 300 | GPT-4o |
-| Summarization | 0.3 | 500 | GPT-4o-mini |
-| Creative writing | 0.7-0.9 | 2000 | GPT-4o |
-| Code generation | 0.0 | 2000 | o3-mini / o4-mini |
-| Math / logic | 0.0 | 4000 | o3 / o3-mini |
+| Classification | 0.0 | 10 | GPT-5.4-nano |
+| Data extraction | 0.0 | 500 | GPT-5.4-mini |
+| Q&A (factual) | 0.0-0.3 | 300 | GPT-5.4-mini |
+| Summarization | 0.3 | 500 | GPT-5.4-mini |
+| Creative writing | 0.7-0.9 | 2000 | GPT-5.4 |
+| Code generation | 0.0 | 2000 | GPT-5.4-codex |
+| Math / logic | 0.0 | 4000 | GPT-5.4-pro |
 
 Note: This table is a starting point, not gospel. The key pattern: low temperature for precision tasks, higher for creative tasks. Cheaper models for simple tasks, reasoning models for complex multi-step logic.
 
 ---
 
-## Reasoning Models (o-series)
+## Extended Thinking (GPT-5.4-pro)
 
 --
 
-### What Makes Them Different?
+### What Makes It Different?
 
-- Use internal **chain-of-thought** before answering
-- Consume **reasoning tokens** (not visible but billed)
+- Uses internal **chain-of-thought** before answering
+- Consumes **reasoning tokens** (not visible but billed)
 - Better at math, logic, code, and multi-step problems
-- **No** temperature or top_p parameters
-- Use `reasoning_effort` instead
+- Controls thinking depth via `reasoning_effort`
+- Significantly higher cost and latency
 
-Note: Reasoning models think before they answer. This thinking uses tokens you pay for but don't see in the output. The trade-off is higher cost and latency for significantly better performance on complex tasks.
+Note: GPT-5.4-pro thinks before it answers. This thinking uses tokens you pay for but don't see in the output. The trade-off is higher cost and latency for significantly better performance on complex tasks. Previous o-series models (o1, o3, o4-mini) used the same pattern.
 
 --
 
@@ -162,7 +183,7 @@ Note: Reasoning models think before they answer. This thinking uses tokens you p
 
 ```python
 response = openai.chat.completions.create(
-    model="o3-mini",
+    model="gpt-5.4-pro",
     reasoning_effort="medium",  # low | medium | high
     messages=[
         {"role": "user",
@@ -177,16 +198,16 @@ response = openai.chat.completions.create(
 | **medium** | Moderate | Balanced | Medium | $$ |
 | **high** | Many | Best for hard tasks | Slow | $$$ |
 
-Note: reasoning_effort replaces temperature for o-series models. Start with medium and only go to high for genuinely hard problems. Low is often sufficient for straightforward reasoning tasks and saves significant cost.
+Note: reasoning_effort controls how much the model thinks. Start with medium and only go to high for genuinely hard problems. Low is often sufficient for straightforward reasoning tasks and saves significant cost.
 
 --
 
-### .NET: Reasoning Models
+### .NET: Extended Thinking
 
 ```csharp
 var client = new AzureOpenAIClient(
     new Uri(endpoint), new ApiKeyCredential(key));
-var chat = client.GetChatClient("o3-mini");
+var chat = client.GetChatClient("gpt-5.4-pro");
 
 var options = new ChatCompletionOptions
 {
@@ -232,11 +253,12 @@ Note: The system prompt is your first tool for controlling output length and for
 ### Start Cheap, Upgrade When Needed
 
 ```
-1. Prototype with GPT-4o (best quality, fast iteration)
-2. Try GPT-4o-mini (80% of quality, 20% of cost)
-3. If mini fails → go back to GPT-4o
-4. If GPT-4o fails on reasoning → try o3-mini
-5. If o3-mini fails → try o3 with high reasoning_effort
+1. Prototype with GPT-5.4-mini (great quality, low cost)
+2. If quality insufficient → try GPT-5.4 (flagship)
+3. For code tasks → try GPT-5.4-codex
+4. For hard reasoning → try GPT-5.4-pro (medium effort)
+5. If still failing → GPT-5.4-pro (high effort)
+6. For simple tasks → downgrade to GPT-5.4-nano
 ```
 
 Note: This is the most practical advice in this module. Don't start with the most expensive model. Start cheap and upgrade based on measured quality differences. Langfuse helps you measure those differences.
@@ -252,16 +274,13 @@ Tokens per request (rough estimates):
 - Summarization:   ~2000 input + ~500 output  = ~2500
 - RAG:             ~4000 input + ~500 output   = ~4500
 
-At 1000 requests/day with GPT-4o-mini:
-  Classification: ~$0.03/day
-  RAG:            ~$0.67/day
-
-Same with GPT-4o:
-  Classification: ~$0.50/day
-  RAG:            ~$11/day
+At 1000 requests/day:
+             | nano     | mini     | flagship | pro
+  Class.     | ~$0.01   | ~$0.03   | ~$0.50   | ~$2.00
+  RAG        | ~$0.20   | ~$0.67   | ~$11     | ~$45
 ```
 
-Note: These are rough estimates but they illustrate why model selection matters at scale. A 15x cost difference between GPT-4o and GPT-4o-mini adds up fast. Use Langfuse cost tracking to get exact numbers for your workload.
+Note: These are rough estimates but they illustrate why model selection matters at scale. The difference between nano and pro can be 200x. Use Langfuse cost tracking to get exact numbers for your workload, and use prompt caching to reduce these costs further.
 
 ---
 
@@ -301,11 +320,13 @@ Note: Tag your traces with the model name so you can filter and compare in the d
 ### Dashboard Comparison
 
 ```
-Model         | Avg Latency | Avg Cost | Avg Score
-──────────────|─────────────|──────────|──────────
-gpt-4o        | 1.2s        | $0.012   | 0.92
-gpt-4o-mini   | 0.4s        | $0.001   | 0.85
-o3-mini (med) | 3.1s        | $0.008   | 0.95
+Model            | Avg Latency | Avg Cost | Avg Score
+─────────────────|─────────────|──────────|──────────
+gpt-5.4          | 1.2s        | $0.012   | 0.95
+gpt-5.4-mini     | 0.4s        | $0.001   | 0.88
+gpt-5.4-nano     | 0.2s        | $0.0003  | 0.78
+gpt-5.4-pro (med)| 3.5s        | $0.025   | 0.97
+gpt-4.1-mini     | 0.5s        | $0.001   | 0.84
 ```
 
 **Question:** Is the 7% quality improvement worth 12x the cost?
@@ -316,13 +337,14 @@ Note: This is the kind of data-driven decision Langfuse enables. Without it, you
 
 ## Key Takeaways
 
-1. **GPT-4o-mini** is the default choice for most tasks
-2. **GPT-4o** when mini's quality is insufficient
-3. **o-series** for complex reasoning, math, code
-4. **Temperature 0** for deterministic tasks
-5. Control verbosity via **system prompt**, not just max_completion_tokens
-6. **Start cheap**, upgrade based on measured quality
-7. Use Langfuse to **compare models** with real data
+1. **GPT-5.4-mini** is the default choice for most tasks
+2. **GPT-5.4** when mini's quality is insufficient
+3. **GPT-5.4-pro** for complex reasoning, math, hard problems
+4. **GPT-5.4-codex** for code generation tasks
+5. **Temperature 0** for deterministic tasks
+6. Control verbosity via **system prompt**, not just max_completion_tokens
+7. **Start with mini**, upgrade based on measured quality
+8. Use Langfuse to **compare models** with real data
 
 Note: Model selection is not a one-time decision. As new models launch and your use cases evolve, revisit these choices. Langfuse gives you the data to make these decisions confidently.
 

@@ -122,107 +122,104 @@ Note: The cache is an in-memory LRU cache. When the TTL expires, the SDK tries t
 
 ---
 
-## .NET: Building Robust Fallback
+## .NET: Cache-First Fallback (PromptCacheService)
 
 Three layers of defense:
 
 ```
-1. IMemoryCache     → fast, in-process
-2. Polly retry      → transient failure recovery
+1. IMemoryCache      → fastest, no network call
+2. Langfuse API      → on cache miss, with retry
 3. Hardcoded default → last resort
 ```
 
-Note: .NET does not have built-in prompt caching, so we build it ourselves using standard .NET patterns. IMemoryCache for the hot path, Polly for retry and circuit breaking, and a hardcoded default as the ultimate fallback.
+Note: .NET does not have built-in prompt caching like the Python SDK, so we build it ourselves. The key insight: check cache first, only call Langfuse on miss or expiry.
 
 --
 
-### Layer 1: IMemoryCache
+### Layer 1: Cache First
 
 ```csharp
-public class PromptService
+public class PromptCacheService
 {
     private readonly IMemoryCache _cache;
-    private readonly HttpClient _http;
+    private readonly LangfuseClient _langfuse;
 
-    public async Task<string> GetPromptAsync(
-        string name)
+    public async Task<(string Prompt, string Source)>
+        GetPromptAsync(string name)
     {
-        if (_cache.TryGetValue(name, out string cached))
-            return cached;
-
-        var prompt = await FetchFromLangfuse(name);
-
-        _cache.Set(name, prompt, new MemoryCacheEntryOptions
+        // Cache hit → instant, no network call
+        if (_cache.TryGetValue($"prompt:{name}",
+            out string? cached) && cached != null)
         {
-            AbsoluteExpirationRelativeToNow =
-                TimeSpan.FromMinutes(5),
-        });
+            return (cached, "local-cache");
+        }
 
-        return prompt;
+        // Cache miss → fetch from Langfuse
+        // (see next slide)
     }
 }
 ```
 
-Note: IMemoryCache is built into ASP.NET Core. We cache the prompt for 5 minutes, matching the Python SDK's cache_ttl_seconds pattern. This eliminates most API calls and provides resilience during short outages.
+Note: IMemoryCache is built into .NET. We check it first on every call. After the initial fetch from Langfuse populates the cache, all subsequent calls within the TTL window are served instantly with zero latency.
 
 --
 
-### Layer 2: Polly Circuit Breaker
+### Layer 2: Langfuse API with Retry
 
 ```csharp
-var retryPolicy = Policy
-    .Handle<HttpRequestException>()
-    .WaitAndRetryAsync(2,
-        attempt => TimeSpan.FromSeconds(attempt));
-
-var circuitBreaker = Policy
-    .Handle<HttpRequestException>()
-    .CircuitBreakerAsync(
-        exceptionsAllowedBeforeBraking: 3,
-        durationOfBreak: TimeSpan.FromMinutes(1));
-
-var policyWrap = Policy.WrapAsync(
-    retryPolicy, circuitBreaker);
-
-var prompt = await policyWrap.ExecuteAsync(
-    () => FetchFromLangfuse(name));
+// Cache miss → fetch from Langfuse with simple retry
+for (int attempt = 0; attempt <= maxRetries; attempt++)
+{
+    try
+    {
+        var prompt = await _langfuse.GetPromptAsync(name);
+        if (prompt != null)
+        {
+            // Populate cache for next time
+            _cache.Set($"prompt:{name}", prompt,
+                _cacheOptions);
+            return (prompt, "langfuse-api");
+        }
+        break; // 404 — no point retrying
+    }
+    catch (Exception)
+    {
+        // Exponential backoff: 500ms, 1s
+        await Task.Delay(
+            TimeSpan.FromMilliseconds(500 * Math.Pow(2, attempt)));
+    }
+}
 ```
 
-Note: Polly adds retry logic with exponential backoff and a circuit breaker. After 3 consecutive failures, the circuit opens for 1 minute, preventing thundering herd requests to a down Langfuse instance. This protects both your app and Langfuse during recovery.
+Note: Simple retry with exponential backoff. No external dependency like Polly needed for this pattern. On success, the result is cached so the next call is instant. For production apps with heavier requirements, consider adding Polly for circuit breaker support.
 
 --
 
 ### Layer 3: Hardcoded Default
 
 ```csharp
-public async Task<string> GetPromptWithFallbackAsync(
-    string name)
+// All retries failed, no cache → last resort
+if (DefaultPrompts.TryGetValue(name, out var defaultPrompt))
 {
-    try
-    {
-        // Try cache first, then API with Polly
-        return await GetPromptAsync(name);
-    }
-    catch (Exception ex)
-    {
-        _logger.LogWarning(ex,
-            "Langfuse prompt fetch failed, using default");
-
-        return name switch
-        {
-            "qa-system-prompt" =>
-                "You are a helpful assistant. "
-                + "Answer: {{question}}",
-            "summary-prompt" =>
-                "Summarize: {{text}}",
-            _ => throw new InvalidOperationException(
-                $"No fallback for prompt: {name}")
-        };
-    }
+    return (defaultPrompt, "hardcoded-default");
 }
+
+return ("You are a helpful assistant.",
+    "hardcoded-generic");
 ```
 
-Note: The hardcoded default is your last line of defense. Keep these defaults in a single, well-known location in your codebase. They should be functional but do not need to be perfect. Log a warning so you know it is happening.
+```csharp
+// Defaults live in one place in your codebase
+private static readonly Dictionary<string, string>
+    DefaultPrompts = new()
+{
+    ["it-support-assistant"] =
+        "You are an IT support assistant. "
+        + "User question: {{user_question}}",
+};
+```
+
+Note: Hardcoded defaults are your last line of defense. They should be functional but do not need to be perfect. Keep them in a single, well-known location. Log a warning so you know fallback is happening.
 
 ---
 
@@ -230,57 +227,57 @@ Note: The hardcoded default is your last line of defense. Keep these defaults in
 
 ```
             ┌─────────────┐
-            │ Get Prompt   │
+            │ Get Prompt  │
             └──────┬──────┘
                    │
-           ┌───────▼───────┐
+           ┌───────▼────────┐
            │ In-memory cache│──── hit ──▶ Use cached ✓
-           └───────┬───────┘
+           └───────┬────────┘
                    │ miss
-           ┌───────▼───────┐
+           ┌───────▼────────┐
            │ Call Langfuse  │──── ok ──▶ Cache & use ✓
            │ API (+ Polly)  │
-           └───────┬───────┘
+           └───────┬────────┘
                    │ fail
-           ┌───────▼───────┐
+           ┌───────▼────────┐
            │ Stale cache?   │──── yes ─▶ Use stale ✓
-           └───────┬───────┘
+           └───────┬────────┘
                    │ no
-           ┌───────▼───────┐
+           ┌───────▼────────┐
            │ Hardcoded      │──────────▶ Use default ✓
            │ default        │
-           └───────────────┘
+           └────────────────┘
 ```
 
 Note: This is the complete decision tree. Notice the "stale cache" layer -- even after the cache TTL expires, you can choose to serve stale data rather than failing. This is a common pattern called stale-while-revalidate.
 
 --
 
-### Stale-While-Revalidate Pattern
+### Explicit Refresh
 
 ```csharp
-// Keep a separate "last known good" value
-private readonly ConcurrentDictionary<string, string>
-    _lastKnown = new();
-
-public async Task<string> GetPromptAsync(string name)
+// Force-refresh a prompt (e.g., on a timer or webhook)
+public async Task<(string Prompt, string Source)>
+    RefreshPromptAsync(string name)
 {
     try
     {
-        var prompt = await FetchWithCacheAsync(name);
-        _lastKnown[name] = prompt;  // always update
-        return prompt;
+        var prompt = await _langfuse.GetPromptAsync(name);
+        if (prompt != null)
+        {
+            _cache.Set($"prompt:{name}", prompt,
+                _cacheOptions);
+            return (prompt, "langfuse-api");
+        }
     }
-    catch
-    {
-        if (_lastKnown.TryGetValue(name, out var stale))
-            return stale;  // stale but functional
-        return GetHardcodedDefault(name);
-    }
+    catch { /* fall through */ }
+
+    // Refresh failed → serve from cache or default
+    return await GetPromptAsync(name, maxRetries: 0);
 }
 ```
 
-Note: The ConcurrentDictionary acts as an unbounded backup cache. Every successful fetch updates it. If the primary cache and API both fail, you fall back to the last known good value. This means after one successful fetch, you never hit the hardcoded default.
+Note: Use RefreshPromptAsync on a background timer or triggered by a webhook from Langfuse. This keeps your cache warm without relying on TTL expiry. If the refresh fails, the existing cached value continues to be served — your app is never affected.
 
 ---
 
@@ -292,7 +289,7 @@ Note: The ConcurrentDictionary acts as an unbounded backup cache. Every successf
 
 - Set `cache_ttl_seconds` in Python (300s is a good default)
 - Always provide a `fallback` parameter in Python
-- Use `IMemoryCache` + Polly in .NET
+- Use `IMemoryCache` with cache-first pattern in .NET
 - Keep hardcoded defaults for critical prompts
 - Log warnings on fallback usage
 - Monitor fallback rate as a metric
@@ -302,7 +299,7 @@ Note: The ConcurrentDictionary acts as an unbounded backup cache. Every successf
 - Fetch prompts on every request without caching
 - Let prompt fetch failures crash your app
 - Use infinite cache TTL (you will miss updates)
-- Ignore the circuit breaker pattern for .NET
+- Skip caching entirely (every call = network call)
 
 Note: The goal is that your users never notice Langfuse being down. Tracing data loss is acceptable; application failures are not.
 
@@ -323,11 +320,14 @@ for name in critical_prompts:
 ```
 
 ```csharp
-// .NET: warm cache in Program.cs
-var promptService = app.Services
-    .GetRequiredService<PromptService>();
-await promptService.WarmCacheAsync(
-    ["qa-system-prompt", "summary-prompt"]);
+// .NET: warm cache at startup using SeedCache or RefreshPromptAsync
+var promptService = new PromptCacheService(langfuse);
+
+foreach (var name in new[] { "qa-system-prompt", "summary-prompt" })
+{
+    await promptService.RefreshPromptAsync(name);
+}
+// Cache is now warm — first real request is instant
 ```
 
 Note: Cache warming at startup ensures your first real requests are fast and that you have cached values even if Langfuse goes down immediately after your app starts. This is especially important for containerized apps that restart frequently.
@@ -339,8 +339,8 @@ Note: Cache warming at startup ensures your first real requests are fast and tha
 1. **Tracing** is fire-and-forget -- no fallback needed
 2. **Prompt management** is in the critical path -- fallback is mandatory
 3. Python: use `cache_ttl_seconds` + `fallback` parameter
-4. .NET: `IMemoryCache` + Polly + hardcoded defaults
-5. Implement **stale-while-revalidate** for maximum resilience
+4. .NET: **cache-first** with `IMemoryCache` + retry + hardcoded defaults
+5. Use **explicit refresh** (timer/webhook) to keep cache warm
 6. **Warm caches** at startup
 7. **Monitor** fallback usage in your metrics
 

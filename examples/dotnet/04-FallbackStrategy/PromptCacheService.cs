@@ -4,12 +4,13 @@ using LangfuseTraining.Shared;
 namespace LangfuseTraining.FallbackStrategy;
 
 /// <summary>
-/// Fetches prompts with a 3-level fallback chain:
-/// 1. Langfuse API (with retry)
-/// 2. Local in-memory cache (populated on successful fetches)
-/// 3. Hardcoded default prompt
+/// Fetches prompts with a cache-first fallback chain:
+/// 1. Local in-memory cache (fastest, no network call)
+/// 2. Langfuse API (with retry, refreshes cache on success)
+/// 3. Hardcoded default prompt (last resort)
 ///
-/// This pattern ensures the application stays functional even if Langfuse is unavailable.
+/// This pattern minimizes latency (cache hit = no network call) while
+/// keeping prompts fresh via TTL-based expiry and background refresh.
 /// </summary>
 public class PromptCacheService : IDisposable
 {
@@ -47,12 +48,18 @@ public class PromptCacheService : IDisposable
     }
 
     /// <summary>
-    /// Fetches a prompt with the full fallback chain.
-    /// Returns a tuple of (promptContent, sourceLevel) where sourceLevel indicates which fallback was used.
+    /// Fetches a prompt with the cache-first fallback chain.
+    /// Returns a tuple of (promptContent, sourceLevel).
     /// </summary>
     public async Task<(string Prompt, string Source)> GetPromptAsync(string name, int maxRetries = 2)
     {
-        // Level 1: Try Langfuse API with simple retry logic
+        // Level 1: Check local cache first (zero latency)
+        if (_cache.TryGetValue($"prompt:{name}", out string? cachedPrompt) && cachedPrompt != null)
+        {
+            return (cachedPrompt, "local-cache");
+        }
+
+        // Level 2: Cache miss — fetch from Langfuse API with retry
         for (int attempt = 0; attempt <= maxRetries; attempt++)
         {
             try
@@ -60,7 +67,7 @@ public class PromptCacheService : IDisposable
                 var prompt = await _langfuse.GetPromptAsync(name);
                 if (prompt != null)
                 {
-                    // Cache the successful result for fallback
+                    // Populate cache for subsequent calls
                     _cache.Set($"prompt:{name}", prompt, _cacheOptions);
                     return (prompt, "langfuse-api");
                 }
@@ -71,19 +78,11 @@ public class PromptCacheService : IDisposable
                 Console.WriteLine($"  Attempt {attempt + 1}/{maxRetries + 1} failed: {ex.Message}");
                 if (attempt < maxRetries)
                 {
-                    // Simple exponential backoff: 500ms, 1000ms
                     var delay = TimeSpan.FromMilliseconds(500 * Math.Pow(2, attempt));
                     Console.WriteLine($"  Retrying in {delay.TotalMilliseconds}ms...");
                     await Task.Delay(delay);
                 }
             }
-        }
-
-        // Level 2: Try local cache
-        if (_cache.TryGetValue($"prompt:{name}", out string? cachedPrompt) && cachedPrompt != null)
-        {
-            Console.WriteLine($"  Using cached prompt for '{name}'");
-            return (cachedPrompt, "local-cache");
         }
 
         // Level 3: Hardcoded default
@@ -97,7 +96,31 @@ public class PromptCacheService : IDisposable
     }
 
     /// <summary>
-    /// Pre-populates the cache with a prompt (useful for seeding known prompts).
+    /// Forces a refresh from Langfuse, updating the cache.
+    /// Falls back to existing cache/default if Langfuse is unreachable.
+    /// </summary>
+    public async Task<(string Prompt, string Source)> RefreshPromptAsync(string name)
+    {
+        try
+        {
+            var prompt = await _langfuse.GetPromptAsync(name);
+            if (prompt != null)
+            {
+                _cache.Set($"prompt:{name}", prompt, _cacheOptions);
+                return (prompt, "langfuse-api");
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"  Refresh failed: {ex.Message}");
+        }
+
+        // Fall back to whatever we have
+        return await GetPromptAsync(name, maxRetries: 0);
+    }
+
+    /// <summary>
+    /// Pre-populates the cache with a prompt (useful for warm-up on startup).
     /// </summary>
     public void SeedCache(string name, string promptContent)
     {

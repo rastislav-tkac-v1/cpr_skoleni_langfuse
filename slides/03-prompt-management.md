@@ -324,6 +324,120 @@ Note: This workflow mirrors software deployment but for prompts. The key insight
 
 ---
 
+## LLM Prompt Caching (Provider-Side)
+
+Not to be confused with Langfuse prompt management caching — this is about how **OpenAI/Azure caches your prompt tokens** to reduce cost and latency.
+
+Note: Most LLM providers (OpenAI, Azure OpenAI, Anthropic) automatically cache prompt prefixes. If consecutive requests share the same beginning, the cached portion is processed faster and cheaper. Understanding this can cut your costs by 50% or more.
+
+--
+
+### How Provider Prompt Caching Works
+
+```
+Request 1:  [system prompt][context][question A]
+            ▲──── cached after first call ────▲
+
+Request 2:  [system prompt][context][question B]
+            ▲──── cache hit (50% cheaper) ─▲  ▲─ new ─▲
+```
+
+- Provider caches the **prefix** of your prompt (longest matching beginning)
+- Cached tokens are ~50% cheaper and processed faster
+- Cache lives for minutes (Azure/OpenAI: ~5-10 min of inactivity)
+- Minimum cacheable prefix: ~1024 tokens
+
+Note: The cache works on exact token-level prefix matching. If even one token changes at the start of your prompt, the cache misses entirely. This is why prompt structure matters.
+
+--
+
+### Prompt Structure for Maximum Cache Usage
+
+**Good** — static parts first, variable parts last:
+
+```
+┌─────────────────────────────┐
+│ System prompt (static)      │ ← cached across all requests
+│ Few-shot examples (static)  │ ← cached
+│ RAG context (semi-variable) │ ← partially cached if similar
+│ User question (variable)    │ ← never cached
+└─────────────────────────────┘
+```
+
+**Bad** — variable parts mixed in:
+
+```
+┌─────────────────────────────┐
+│ "Answer for user {user_id}" │ ← variable! breaks cache
+│ System instructions         │ ← not cached (prefix changed)
+│ User question               │ ← not cached
+└─────────────────────────────┘
+```
+
+Note: The golden rule is: put everything static at the top, everything variable at the bottom. Think of it as a funnel — the wider (more shared) content goes first.
+
+--
+
+### Optimization Tips
+
+| Tip | Why |
+|---|---|
+| **System prompt first** | Longest shared prefix across requests |
+| **Few-shot examples in fixed order** | Reordering breaks cache |
+| **RAG context before user question** | Context changes less often than questions |
+| **Avoid per-request IDs in system prompt** | `user_id`, timestamps break the prefix |
+| **Use consistent formatting** | Even whitespace changes break cache |
+| **Batch similar requests** | Requests close in time share cache |
+
+Note: In a RAG application, your system prompt and instructions are the same for every request — that is your cacheable prefix. The retrieved documents change per query but are still before the user question. The user question is always last.
+
+--
+
+### Monitoring Cache Usage
+
+In Azure OpenAI, the response includes cache info:
+
+```python
+response = client.chat.completions.create(...)
+
+# Check token usage breakdown
+usage = response.usage
+print(f"Prompt tokens: {usage.prompt_tokens}")
+print(f"Cached tokens: {usage.prompt_tokens_details.cached_tokens}")
+print(f"Cache hit rate: {usage.prompt_tokens_details.cached_tokens / usage.prompt_tokens:.0%}")
+```
+
+Track this in Langfuse by logging it as metadata:
+
+```python
+get_client().update_current_span(
+    metadata={
+        "cached_tokens": usage.prompt_tokens_details.cached_tokens,
+        "cache_hit_rate": usage.prompt_tokens_details.cached_tokens / usage.prompt_tokens,
+    },
+)
+```
+
+Note: Monitor your cache hit rate over time in Langfuse. If it drops, check if someone changed the prompt structure or if your system prompt has variable content. A good RAG application should see 40-60% cache hit rates.
+
+--
+
+### Prompt Caching vs Langfuse Prompt Management
+
+| | Provider Cache | Langfuse Cache |
+|---|---|---|
+| **What** | LLM caches prompt tokens | SDK caches prompt text |
+| **Where** | OpenAI/Azure servers | Your app memory |
+| **Saves** | Token cost + latency | API call to Langfuse |
+| **TTL** | ~5-10 min automatic | Configurable (`cache_ttl_seconds`) |
+| **You control** | Prompt structure only | Cache TTL, fallback |
+
+Both work together: Langfuse cache avoids the API call to fetch the prompt, provider cache avoids reprocessing the same prompt tokens.
+
+Note: These are complementary, not competing. Use both. Langfuse caching saves you the round-trip to fetch the prompt text. Provider caching saves you the cost of processing repeated prompt tokens at the LLM level.
+
+---
+
 ## Key Takeaways
 
 1. **Externalize prompts** to decouple iteration from deploys
@@ -331,10 +445,10 @@ Note: This workflow mirrors software deployment but for prompts. The key insight
 3. **Compile** prompts with variables at runtime
 4. **Link generations** to prompt versions for traceability
 5. Store **model config** alongside prompts
-6. Python: `get_prompt()` with built-in caching
-7. .NET: REST API + manual caching (next module)
+6. **Structure prompts for caching**: static first, variable last
+7. **Monitor cache hit rate** in Langfuse metadata
 
-Note: Prompt management becomes essential once you have more than one person working on your LLM application. It is the single most impactful feature for team productivity.
+Note: Prompt management becomes essential once you have more than one person working on your LLM application. Combined with proper prompt structure for provider-side caching, it is the most impactful optimization for both team productivity and cost.
 
 ---
 

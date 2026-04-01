@@ -10,27 +10,27 @@ Note: RAG is the most common production LLM pattern, and it is also the hardest 
 
 ```
          ┌────────────┐
-         │   User      │
-         │   Query     │
+         │   User     │
+         │   Query    │
          └──────┬─────┘
                 │
-        ┌───────▼───────┐
+        ┌───────▼────────┐
         │  1. RETRIEVE   │  ← Vector search / hybrid search
         │  (Embeddings)  │
-        └───────┬───────┘
+        └───────┬────────┘
                 │ top-k documents
         ┌───────▼───────┐
-        │  2. AUGMENT    │  ← Build prompt with context
-        │  (Prompt)      │
+        │  2. AUGMENT   │  ← Build prompt with context
+        │  (Prompt)     │
         └───────┬───────┘
                 │
         ┌───────▼───────┐
-        │  3. GENERATE   │  ← LLM call
-        │  (LLM)         │
+        │  3. GENERATE  │  ← LLM call
+        │  (LLM)        │
         └───────┬───────┘
                 │
          ┌──────▼─────┐
-         │   Answer    │
+         │   Answer   │
          └────────────┘
 ```
 
